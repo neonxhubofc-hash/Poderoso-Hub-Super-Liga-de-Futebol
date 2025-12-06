@@ -1,0 +1,153 @@
+-- Helper Functions
+function isNumber(str)
+    if tonumber(str) ~= nil or str == 'inf' then
+        return true
+    end
+end
+
+-- Services
+local v = game:GetService("VirtualInputManager")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+
+-- Notification Setup
+local AkaliNotif = loadstring(game:HttpGet("https://raw.githubusercontent.com/Kinlei/Dynissimo/main/Scripts/AkaliNotif.lua"))()
+local Notify = AkaliNotif.Notify
+
+Notify({
+    Description = "Obrigado por usar o Poderoso Hub SLS";
+    Title = "Poderoso Hub Super League Soccer";
+    Duration = 10;
+})
+
+-- UI Library
+local OrionLib = loadstring(game:HttpGet(('https://raw.githubusercontent.com/Seven7-lua/Roblox/refs/heads/main/Librarys/Orion/Orion.lua')))()
+local Window = OrionLib:MakeWindow({Name = "Poderoso Hub | Super League Soccer", HidePremium = false, SaveConfig = false})
+
+-- Default Variables
+local transparencyValue = 0.5
+local sizeMultiplier = 1.0
+local tpwalking = false
+
+-- Functions
+local function TPWalk(amount)
+    tpwalking = true
+    local character = LocalPlayer.Character
+    local humanoid = character and character:FindFirstChildWhichIsA("Humanoid")
+
+    while tpwalking and character and humanoid and humanoid.Parent do
+        local delta = RunService.Heartbeat:Wait()
+        if humanoid.MoveDirection.Magnitude > 0 then
+            character:TranslateBy(humanoid.MoveDirection * (amount or 1) * delta * 10)
+        end
+    end
+end
+
+local function expandHitbox(part, sizeMultiplier, transparencyValue)
+    local existingClone = part.Parent:FindFirstChild(part.Name .. "_Hitbox")
+    if existingClone then
+        existingClone:Destroy()
+    end
+
+    local hitbox = Instance.new("Part")
+    hitbox.Size = part.Size * sizeMultiplier
+    hitbox.CanCollide = false
+    hitbox.Transparency = transparencyValue
+    hitbox.Name = part.Name .. "_Hitbox"
+    hitbox.Position = part.Position
+    hitbox.Anchored = false
+    hitbox.Parent = part.Parent
+
+    local originalAttachment = Instance.new("Attachment", part)
+    local hitboxAttachment = Instance.new("Attachment", hitbox)
+
+    local alignPosition = Instance.new("AlignPosition")
+    alignPosition.Attachment0 = hitboxAttachment
+    alignPosition.Attachment1 = originalAttachment
+    alignPosition.RigidityEnabled = true
+    alignPosition.Parent = hitbox
+
+    local alignOrientation = Instance.new("AlignOrientation")
+    alignOrientation.Attachment0 = hitboxAttachment
+    alignOrientation.Attachment1 = originalAttachment
+    alignOrientation.RigidityEnabled = true
+    alignOrientation.Parent = hitbox
+
+    return hitbox
+end
+
+local function expandParts()
+    local character = LocalPlayer.Character
+    if character then
+        for _, part in pairs(character:GetChildren()) do
+            if part:IsA("BasePart") then
+                expandHitbox(part, sizeMultiplier, transparencyValue)
+            end
+        end
+    end
+end
+
+-- UI Tabs
+
+-- TP SPEED TAB
+local speedTab = Window:MakeTab({
+    Name = "Speed",
+    Icon = "rbxassetid://4483345998",
+    PremiumOnly = false
+})
+
+for i = 1, 10 do
+    speedTab:AddButton({
+        Name = "TP Speed " .. i,
+        Callback = function()
+            TPWalk(i)
+        end
+    })
+end
+
+-- HITBOX TAB
+local hitboxTab = Window:MakeTab({
+    Name = "Hitbox",
+    Icon = "rbxassetid://4483345998",
+    PremiumOnly = false
+})
+
+hitboxTab:AddSlider({
+    Name = "Transparency",
+    Min = 0,
+    Max = 1,
+    Default = transparencyValue,
+    Increment = 0.1,
+    Callback = function(Value)
+        transparencyValue = Value
+    end
+})
+
+hitboxTab:AddSlider({
+    Name = "Size Multiplier",
+    Min = 0.5,
+    Max = 10,
+    Default = sizeMultiplier,
+    Increment = 0.1,
+    ValueName = "x",
+    Callback = function(Value)
+        sizeMultiplier = Value
+    end
+})
+
+hitboxTab:AddButton({
+    Name = "Expand Hitbox [T]",
+    Callback = function()
+        expandParts()
+    end
+})
+
+UserInputService.InputBegan:Connect(function(input)
+    if input.KeyCode == Enum.KeyCode.T then
+        expandParts()
+    end
+end)
+
+print("Script initialized! Press 'T' to expand parts.")
